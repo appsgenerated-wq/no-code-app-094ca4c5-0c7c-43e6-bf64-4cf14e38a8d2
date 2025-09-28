@@ -1,0 +1,225 @@
+name: FlavorFusion
+
+entities:
+  users:
+    authenticable: true
+    properties:
+      - name: name
+        type: string
+        validation:
+          required: true
+      - name: email
+        type: email
+        validation:
+          required: true
+      - name: avatar
+        type: image
+        options:
+          sizes:
+            thumbnail:
+              width: 100
+              height: 100
+            profile:
+              width: 256
+              height: 256
+      - name: bio
+        type: textarea
+      - name: role
+        type: choice
+        options:
+          values: [user, chef, admin]
+        default: user
+    policies:
+      create:
+        - access: admin
+      read:
+        - access: public
+      update:
+        - access: restricted
+          allow: users
+          condition: self
+        - access: admin
+      delete:
+        - access: admin
+      signup:
+        - access: public
+
+  recipes:
+    properties:
+      - name: title
+        type: string
+        validation:
+          required: true
+          minLength: 5
+      - name: description
+        type: richText
+      - name: photo
+        type: image
+        options:
+          sizes:
+            small:
+              width: 400
+              height: 300
+            large:
+              width: 1200
+              height: 900
+      - name: prepTime
+        type: number
+        validation:
+          min: 0
+      - name: cookTime
+        type: number
+        validation:
+          min: 0
+      - name: servings
+        type: number
+        validation:
+          min: 1
+      - name: ingredients
+        type: richText
+        validation:
+          required: true
+      - name: instructions
+        type: richText
+        validation:
+          required: true
+      - name: cuisine
+        type: choice
+        options:
+          values: [Italian, Mexican, Chinese, Indian, American, Other]
+    belongsTo:
+      - name: author
+        entity: users
+    policies:
+      create:
+        - access: restricted
+          allow: users
+      read:
+        - access: public
+      update:
+        - access: restricted
+          allow: users
+          condition: self
+        - access: admin
+      delete:
+        - access: restricted
+          allow: users
+          condition: self
+        - access: admin
+
+  restaurants:
+    properties:
+      - name: name
+        type: string
+        validation:
+          required: true
+      - name: description
+        type: richText
+      - name: coverImage
+        type: image
+      - name: address
+        type: location
+      - name: website
+        type: link
+      - name: phone
+        type: string
+    policies:
+      create:
+        - access: admin
+      read:
+        - access: public
+      update:
+        - access: admin
+      delete:
+        - access: admin
+
+  reviews:
+    properties:
+      - name: rating
+        type: number
+        validation:
+          required: true
+          min: 1
+          max: 5
+      - name: comment
+        type: textarea
+        validation:
+          required: true
+          minLength: 10
+      - name: reviewDate
+        type: timestamp
+        default: now
+    belongsTo:
+      - name: reviewer
+        entity: users
+      - name: recipe
+        entity: recipes
+      - name: restaurant
+        entity: restaurants
+    policies:
+      create:
+        - access: restricted
+          allow: users
+      read:
+        - access: public
+      update:
+        - access: restricted
+          allow: users
+          condition: self
+        - access: admin
+      delete:
+        - access: restricted
+          allow: users
+          condition: self
+        - access: admin
+
+  orders:
+    properties:
+      - name: total
+        type: money
+        options:
+          currency: 'USD'
+      - name: status
+        type: choice
+        options:
+          values: [pending, confirmed, preparing, delivered, cancelled]
+        default: pending
+      - name: orderDate
+        type: timestamp
+        default: now
+    belongsTo:
+      - name: customer
+        entity: users
+    belongsToMany:
+      - name: items
+        entity: recipes
+    policies:
+      create:
+        - access: restricted
+          allow: users
+      read:
+        - access: restricted
+          allow: users
+          condition: self
+        - access: admin
+      update:
+        - access: admin
+      delete:
+        - access: admin
+
+endpoints:
+  health:
+    path: /health
+    method: GET
+    handler: health
+    policies:
+      - access: public
+
+
+# Health check endpoint for connection testing
+endpoints:
+  health:
+    path: /api/health
+    method: GET
+    policies: []
+    handler: healthCheck
